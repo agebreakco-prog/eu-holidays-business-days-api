@@ -1,0 +1,586 @@
+{
+ "openapi": "3.0.0",
+ "info": {
+  "title": "European Public Holidays & Business Days",
+  "version": "1.0.0",
+  "description": "Public holidays and business-day calculations for 30 European countries (EU27, United Kingdom incl. Scotland and Northern Ireland, Norway, Iceland) plus the 16 German states, years 2020-2035. Computed offline from rules (fixed dates, Western/Orthodox Easter, weekday rules, substitute days, known one-off holidays and law changes). Add/subtract business days, count business days between dates, check a date, list upcoming holidays. Verified against gov.uk official data and other references. Built with AI assistance (Claude) and reviewed/tested by the author."
+ },
+ "servers": [
+  {
+   "url": "https://euholidays-api.agebreak-co.workers.dev"
+  }
+ ],
+ "paths": {
+  "/holidays": {
+   "get": {
+    "operationId": "listHolidays",
+    "summary": "List holidays of a year",
+    "description": "All public and bank holidays of a country/region for one year, with English and local names. Weekend holidays are listed too; substitute days have substitute_for.",
+    "parameters": [
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "description": "ISO 3166-1 alpha-2 country code (EU27, GB/UK, NO, IS) or region code (DE-BY, GB-SCT, ...). See /countries.",
+      "schema": {
+       "type": "string",
+       "example": "DE"
+      }
+     },
+     {
+      "name": "year",
+      "in": "query",
+      "required": false,
+      "description": "Year 2020-2035 (default: current year)",
+      "schema": {
+       "type": "string",
+       "example": "2026"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "required": false,
+      "description": "all (default), public or bank",
+      "schema": {
+       "type": "string",
+       "example": "all"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "example": {
+         "country": "DE",
+         "country_name": "Germany",
+         "year": 2026,
+         "count": 11,
+         "on_weekdays": 9,
+         "holidays": [
+          {
+           "date": "2026-01-01",
+           "weekday": "Thursday",
+           "name": "New Year's Day",
+           "local_name": "Neujahr",
+           "type": "public"
+          },
+          {
+           "date": "2026-04-03",
+           "weekday": "Friday",
+           "name": "Good Friday",
+           "local_name": "Karfreitag",
+           "type": "public"
+          },
+          {
+           "date": "2026-04-06",
+           "weekday": "Monday",
+           "name": "Easter Monday",
+           "local_name": "Ostermontag",
+           "type": "public"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid or missing parameter"
+     }
+    }
+   }
+  },
+  "/is-business-day": {
+   "get": {
+    "operationId": "isBusinessDay",
+    "summary": "Check if a date is a business day",
+    "description": "Returns whether the date is a business day, weekend or holiday, plus the next and previous business day.",
+    "parameters": [
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "description": "ISO 3166-1 alpha-2 country code (EU27, GB/UK, NO, IS) or region code (DE-BY, GB-SCT, ...). See /countries.",
+      "schema": {
+       "type": "string",
+       "example": "FR"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": true,
+      "description": "Date YYYY-MM-DD",
+      "schema": {
+       "type": "string",
+       "example": "2026-07-14"
+      }
+     },
+     {
+      "name": "weekend",
+      "in": "query",
+      "required": false,
+      "description": "Weekend days, comma-separated (default sat,sun). Examples: fri,sat or none",
+      "schema": {
+       "type": "string",
+       "example": "sat,sun"
+      }
+     },
+     {
+      "name": "include_bank",
+      "in": "query",
+      "required": false,
+      "description": "Treat bank/de-facto holidays (e.g. Christmas Eve in DE) as non-working (default true)",
+      "schema": {
+       "type": "string",
+       "example": "true"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "example": {
+         "country": "FR",
+         "country_name": "France",
+         "weekend": [
+          "Saturday",
+          "Sunday"
+         ],
+         "include_bank": true,
+         "date": "2026-07-14",
+         "weekday": "Tuesday",
+         "is_business_day": false,
+         "is_weekend": false,
+         "is_holiday": true,
+         "holiday": {
+          "date": "2026-07-14",
+          "weekday": "Tuesday",
+          "name": "Bastille Day",
+          "local_name": "Fête nationale",
+          "type": "public"
+         },
+         "next_business_day": "2026-07-15",
+         "previous_business_day": "2026-07-13"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid or missing parameter"
+     }
+    }
+   }
+  },
+  "/business-days/add": {
+   "get": {
+    "operationId": "addBusinessDays",
+    "summary": "Add or subtract business days",
+    "description": "Adds N business days to a date (negative N subtracts). The start date is not counted. Lists holidays skipped on weekdays.",
+    "parameters": [
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "description": "ISO 3166-1 alpha-2 country code (EU27, GB/UK, NO, IS) or region code (DE-BY, GB-SCT, ...). See /countries.",
+      "schema": {
+       "type": "string",
+       "example": "GB"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": true,
+      "description": "Start date YYYY-MM-DD",
+      "schema": {
+       "type": "string",
+       "example": "2026-12-23"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": true,
+      "description": "Business days to add, -2500..2500 (negative = subtract)",
+      "schema": {
+       "type": "string",
+       "example": "3"
+      }
+     },
+     {
+      "name": "weekend",
+      "in": "query",
+      "required": false,
+      "description": "Weekend days, comma-separated (default sat,sun). Examples: fri,sat or none",
+      "schema": {
+       "type": "string",
+       "example": "sat,sun"
+      }
+     },
+     {
+      "name": "include_bank",
+      "in": "query",
+      "required": false,
+      "description": "Treat bank/de-facto holidays (e.g. Christmas Eve in DE) as non-working (default true)",
+      "schema": {
+       "type": "string",
+       "example": "true"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "example": {
+         "country": "GB",
+         "country_name": "United Kingdom (England & Wales)",
+         "weekend": [
+          "Saturday",
+          "Sunday"
+         ],
+         "include_bank": true,
+         "start_date": "2026-12-23",
+         "business_days": 3,
+         "result_date": "2026-12-30",
+         "result_weekday": "Wednesday",
+         "calendar_days": 7,
+         "holidays_skipped": [
+          {
+           "date": "2026-12-25",
+           "name": "Christmas Day"
+          },
+          {
+           "date": "2026-12-28",
+           "name": "Boxing Day (substitute day)"
+          }
+         ],
+         "note": "The start date itself is not counted"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid or missing parameter"
+     }
+    }
+   }
+  },
+  "/business-days/between": {
+   "get": {
+    "operationId": "businessDaysBetween",
+    "summary": "Count business days between two dates",
+    "description": "Counts business days between start and end. Default inclusive of both dates (like Excel NETWORKDAYS); inclusive=false excludes the start date.",
+    "parameters": [
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "description": "ISO 3166-1 alpha-2 country code (EU27, GB/UK, NO, IS) or region code (DE-BY, GB-SCT, ...). See /countries.",
+      "schema": {
+       "type": "string",
+       "example": "NL"
+      }
+     },
+     {
+      "name": "start",
+      "in": "query",
+      "required": true,
+      "description": "Start date YYYY-MM-DD",
+      "schema": {
+       "type": "string",
+       "example": "2026-04-01"
+      }
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": true,
+      "description": "End date YYYY-MM-DD",
+      "schema": {
+       "type": "string",
+       "example": "2026-04-30"
+      }
+     },
+     {
+      "name": "inclusive",
+      "in": "query",
+      "required": false,
+      "description": "Count both start and end (default true)",
+      "schema": {
+       "type": "string",
+       "example": "true"
+      }
+     },
+     {
+      "name": "weekend",
+      "in": "query",
+      "required": false,
+      "description": "Weekend days, comma-separated (default sat,sun). Examples: fri,sat or none",
+      "schema": {
+       "type": "string",
+       "example": "sat,sun"
+      }
+     },
+     {
+      "name": "include_bank",
+      "in": "query",
+      "required": false,
+      "description": "Treat bank/de-facto holidays (e.g. Christmas Eve in DE) as non-working (default true)",
+      "schema": {
+       "type": "string",
+       "example": "true"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "example": {
+         "country": "NL",
+         "country_name": "Netherlands",
+         "weekend": [
+          "Saturday",
+          "Sunday"
+         ],
+         "include_bank": true,
+         "start": "2026-04-01",
+         "end": "2026-04-30",
+         "inclusive": true,
+         "business_days": 19,
+         "calendar_days": 30,
+         "weekend_days": 8,
+         "holidays_on_weekdays": 3,
+         "holidays": [
+          {
+           "date": "2026-04-03",
+           "name": "Good Friday",
+           "type": "bank"
+          },
+          {
+           "date": "2026-04-06",
+           "name": "Easter Monday",
+           "type": "public"
+          },
+          {
+           "date": "2026-04-27",
+           "name": "King's Day",
+           "type": "public"
+          }
+         ],
+         "note": "Both start and end dates are counted (like Excel NETWORKDAYS)"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid or missing parameter"
+     }
+    }
+   }
+  },
+  "/next-holidays": {
+   "get": {
+    "operationId": "nextHolidays",
+    "summary": "Upcoming holidays",
+    "description": "Next N holidays on or after a date (default today).",
+    "parameters": [
+     {
+      "name": "country",
+      "in": "query",
+      "required": true,
+      "description": "ISO 3166-1 alpha-2 country code (EU27, GB/UK, NO, IS) or region code (DE-BY, GB-SCT, ...). See /countries.",
+      "schema": {
+       "type": "string",
+       "example": "IE"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "From date YYYY-MM-DD (default today)",
+      "schema": {
+       "type": "string",
+       "example": "2026-12-01"
+      }
+     },
+     {
+      "name": "count",
+      "in": "query",
+      "required": false,
+      "description": "Number of holidays 1-50 (default 5)",
+      "schema": {
+       "type": "string",
+       "example": "3"
+      }
+     },
+     {
+      "name": "include_bank",
+      "in": "query",
+      "required": false,
+      "description": "Include bank/de-facto holidays (default true)",
+      "schema": {
+       "type": "string",
+       "example": "true"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "example": {
+         "country": "IE",
+         "country_name": "Ireland",
+         "from": "2026-12-01",
+         "count": 3,
+         "holidays": [
+          {
+           "date": "2026-12-25",
+           "weekday": "Friday",
+           "name": "Christmas Day",
+           "local_name": "Lá Nollag",
+           "type": "public",
+           "days_until": 24
+          },
+          {
+           "date": "2026-12-26",
+           "weekday": "Saturday",
+           "name": "St. Stephen's Day",
+           "local_name": "Lá Fhéile Stiofáin",
+           "type": "public",
+           "days_until": 25
+          },
+          {
+           "date": "2026-12-28",
+           "weekday": "Monday",
+           "name": "St. Stephen's Day (substitute day)",
+           "local_name": "Lá Fhéile Stiofáin (substitute day)",
+           "type": "public",
+           "substitute_for": "2026-12-26",
+           "days_until": 27
+          }
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid or missing parameter"
+     }
+    }
+   }
+  },
+  "/countries": {
+   "get": {
+    "operationId": "listCountries",
+    "summary": "Supported countries and regions",
+    "description": "All supported country and region codes.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "example": {
+         "count": 30,
+         "years": "2020-2035",
+         "countries": [
+          {
+           "code": "DE",
+           "name": "Germany",
+           "regions": [
+            {
+             "code": "DE-BW",
+             "name": "Baden-Württemberg"
+            },
+            {
+             "code": "DE-BY",
+             "name": "Bavaria"
+            },
+            {
+             "code": "DE-BE",
+             "name": "Berlin"
+            },
+            {
+             "code": "DE-BB",
+             "name": "Brandenburg"
+            },
+            {
+             "code": "DE-HB",
+             "name": "Bremen"
+            },
+            {
+             "code": "DE-HH",
+             "name": "Hamburg"
+            },
+            {
+             "code": "DE-HE",
+             "name": "Hesse"
+            },
+            {
+             "code": "DE-MV",
+             "name": "Mecklenburg-Western Pomerania"
+            },
+            {
+             "code": "DE-NI",
+             "name": "Lower Saxony"
+            },
+            {
+             "code": "DE-NW",
+             "name": "North Rhine-Westphalia"
+            },
+            {
+             "code": "DE-RP",
+             "name": "Rhineland-Palatinate"
+            },
+            {
+             "code": "DE-SL",
+             "name": "Saarland"
+            },
+            {
+             "code": "DE-SN",
+             "name": "Saxony"
+            },
+            {
+             "code": "DE-ST",
+             "name": "Saxony-Anhalt"
+            },
+            {
+             "code": "DE-SH",
+             "name": "Schleswig-Holstein"
+            },
+            {
+             "code": "DE-TH",
+             "name": "Thuringia"
+            }
+           ]
+          },
+          {
+           "code": "GR",
+           "name": "Greece",
+           "regions": []
+          }
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid or missing parameter"
+     }
+    }
+   }
+  }
+ }
+}
