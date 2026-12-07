@@ -8,14 +8,14 @@ Holidays are **computed offline from rules** (fixed dates, Western and Orthodox 
 
 | Endpoint | What it does |
 |---|---|
-| `/holidays?country=DE&year=2026` | All holidays of a year. `type=all|public|bank`. Region codes: `DE-BY`, `GB-SCT`, ... |
+| `/holidays?country=DE&year=2026` | All holidays of a year. `type` = all, public or bank. Region codes: `DE-BY`, `GB-SCT`, ... |
 | `/is-business-day?country=FR&date=2026-07-14` | Business day? Weekend? Which holiday? Next / previous business day. |
 | `/business-days/add?country=GB&date=2026-12-23&days=3` | Add (or subtract with negative `days`) business days. Lists skipped holidays. |
 | `/business-days/between?country=NL&start=2026-04-01&end=2026-04-30` | Count business days in a range (inclusive like Excel NETWORKDAYS; `inclusive=false` excludes the start). |
 | `/next-holidays?country=IE&count=5` | Upcoming holidays from today (or `date=`). |
 | `/countries` | Supported countries and regions. |
 
-Common options: `weekend=sat,sun` (default; e.g. `fri,sat` or `none`), `include_bank=true|false`.
+Common options: `weekend=sat,sun` (default; e.g. `fri,sat` or `none`), `include_bank=true` or `false`.
 
 ### Holiday types
 
@@ -25,7 +25,7 @@ Common options: `weekend=sat,sun` (default; e.g. `fri,sat` or `none`), `include_
 ### Example
 
 ```
-curl "https://<host>/business-days/add?country=DE&date=2026-12-23&days=3"
+curl "https://euholidays-api.agebreak-co.workers.dev/business-days/add?country=DE&date=2026-12-23&days=3"
 ```
 ```json
 {
@@ -53,6 +53,6 @@ curl "https://<host>/business-days/add?country=DE&date=2026-12-23&days=3"
 - Holidays that fall on a weekend are still listed (with their weekday); substitute days are listed separately with `substitute_for`.
 - Not legal advice: check official sources for payroll or legal deadlines.
 
-Available on RapidAPI (search "European Public Holidays & Business Days").
+Available with free and paid plans on RapidAPI: https://rapidapi.com/agebreak/api/european-public-holidays-business-days (search "European Public Holidays & Business Days"). Demo host: https://euholidays-api.agebreak-co.workers.dev
 
 Built with AI assistance (Claude) and reviewed/tested by Pajaron OU. License: Apache-2.0.
